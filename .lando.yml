@@ -1,0 +1,61 @@
+# Give this Lando project a unique name
+name: modx
+
+# Start with the default LEMP recipe
+recipe: lemp
+
+proxy:
+  # Set URL
+  appserver_nginx:
+    - modx.lndo.site
+  mailhog:
+    - mail.modx.lndo.site
+
+# Configure the LEMP recipe
+config:
+  php: "7.4"
+  webroot: /
+  database: mysql
+  composer_version: 2
+  xdebug: false
+
+  # Optionally mix in your own config files
+  # If omitted this will use "sane defaults" for your recipe type
+  config:
+    vhosts: .lando/nginx/default.conf
+
+# Services
+services:
+  
+  mailhog:
+    type: mailhog:v1.0.0
+    portforward: true
+    hogfrom:
+      - appserver
+
+  database:
+    portforward: true
+    creds:
+      user: modx
+      password: modx
+      database: modx
+
+tooling:
+
+  modx:init:
+    description: Get the latest build of MODX 2.*.
+    service: appserver
+    cmd:
+      - rm index.html
+      - composer create-project modx/revolution:^2
+      - mv revolution/* .
+      - mv revolution/.editorconfig .
+      - rm -rf revolution
+
+  modx:upgrade:
+    description: Update to the latest build of MODX 2.*.
+    service: appserver
+    cmd:
+      - composer create-project modx/revolution:^2
+      - rsync -a --progress --remove-source-files revolution/ .      
+      - rm -rf revolution
